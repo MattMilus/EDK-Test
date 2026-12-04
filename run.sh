@@ -25,8 +25,6 @@ qemu-system-x86_64 \
     -net none &
 
 PID=$!
-sleep 7
-kill "$PID" 2>/dev/null || true
 wait "$PID" 2>/dev/null || true
 
 rm -rf "$BOOT"
