@@ -5,6 +5,22 @@
 
 #include "primitives.h"
 
+/*
+============ ToDo List =============
+Rendering should  follow  a pipeline
+we put  in  triangles  and  retrieve
+projected  triangles,  then  we  can
+use these triangles in rasterization
+as they come  with depth information
+
+Implement:
+    - Vertex  Shader
+    - Fragment Shader
+    - Rasterization
+
+    - MVP Matrix
+*/
+
 enum ColorValues {
     Black = 0x000000, White   = 0xFFFFFF,
     Red   = 0xFF0000, Green   = 0x00FF00, Blue  = 0x0000FF,
@@ -48,8 +64,8 @@ void clearScreen(Frame *frame, UINT32 color) {
 void drawTriangle(Frame *frame, const Triangle *triangle, UINT32 color) {
     BoundingBox box = getBoundingBox(triangle, frame->camera.pos);
 
-    for (UINT32 y = box.min.y; y <= box.max.y; y++) {
-        for (UINT32 x = box.min.x; x <= box.max.x; x++) {
+    for (INT32 y = box.min.y; y <= box.max.y; y++) {
+        for (INT32 x = box.min.x; x <= box.max.x; x++) {
             
             Point p = { x, y };
             if (inTriangle(triangle, p, frame->camera.pos)) {

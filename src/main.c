@@ -18,23 +18,26 @@ EFI_STATUS EFIAPI UefiMain(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
         .Buffer = (UINT32*)(UINTN)Gop->Mode->FrameBufferBase,
         .Width = Gop->Mode->Info->HorizontalResolution,
         .Height = Gop->Mode->Info->VerticalResolution,
-        .camera = { .pos = { .x = 0, .y = 0, .z = 0 } }
+        .camera = { .pos = { .x = frame.Width / 2, .y = frame.Height / 2, .z = 0 } }
+    };
+
+    Point3D center = { .x = frame.Width / 2, .y = frame.Height, .z = 0 };
+
+    Triangle triangle = {
+        .p[0] = { .x = center.x - 50, .y = center.y - 50, .z = 2 },
+        .p[1] = { .x = center.x + 50, .y = center.y - 50, .z = 2 },
+        .p[2] = { .x = center.x,      .y = center.y + 50, .z = 2 }
     };
 
     UINT32 ttl = 10000;
-    Triangle triangle = {
-        .p[0] = { .x = 100, .y = 100, .z = 1 },
-        .p[1] = { .x = 200, .y = 100, .z = 1 },
-        .p[2] = { .x = 150, .y = 200, .z = 1 }
-    };
     while(ttl--) {
         clearScreen(&frame, Black);
 
         drawTriangle(&frame, &triangle, Red);
-        gBS->Stall(time(0, 0, 250, 0)); 
+        gBS->Stall(time(0, 0, 100, 0)); 
         for (int i = 0; i < 3; i++) {
-            triangle.p[i].x += 1;
-            triangle.p[i].y += 1;
+            triangle.p[i].x += 5;
+            //triangle.p[i].y += 5;
             //triangle.p[i].z += z;
         }
     }
