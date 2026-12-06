@@ -1,6 +1,10 @@
 #ifndef RENDERER_H
 #define RENDERER_H
 
+#define CAPACITY 256
+#define HEIGHT   200
+#define WIDTH    200
+
 #include <Protocol/GraphicsOutput.h>
 
 #include "primitives.h"
@@ -34,6 +38,31 @@ typedef struct {
     Point3D targetPos;
     UINT32 fov; // degrees
 } Camera;
+
+typedef struct {
+    Point3D vertexBuffer[CAPACITY];
+    UINT32  indexBuffer[CAPACITY];
+} dataBuffer;
+
+typedef struct {
+    size_t verticeCount;
+    Point3D projectedVertices[CAPACITY];
+
+    size_t indiceCount;
+    UINT32  indexBuffer[CAPACITY];
+} vertexShader;
+
+typedef struct {
+    UINT32 Buffer[HEIGHT * WIDTH];
+} fragmentShader;
+
+vertexShader createVertexShader(const dataBuffer* inputData) {
+    return {};
+}
+
+fragmentShader createFragmentShader(const vertexShader* inputData) {
+    return {};
+}
 
 typedef struct {
     EFI_GRAPHICS_OUTPUT_PROTOCOL *Gop;
