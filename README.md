@@ -31,17 +31,17 @@ Ten wpis informuje EDK II, że moduł `MyApp` ma być uwzględniony podczas komp
 
 ## Kompilacja i uruchomienie
 
-Uruchom `run.sh`, podając ścieżkę do pliku źródłowego:
+Uruchom `run.sh` bez argumentów (wcześniej trzeba było podać kompilowany plik, teraz zakładamy, że w folderze src/ znajduje się main.c):
 
 ```bash
-./run.sh /ścieżka/do/main.c
+./run.sh
 ```
 
-Obok wskazanego pliku `main.c` musi znajdować się `main.inf`. Skrypt kopiuje oba pliki do `~/src/edk2/MyApp`, konfiguruje środowisko EDK II, kompiluje obraz OVMF i uruchamia aplikację w QEMU. 
+Skrypt kopiuje wszystkie pliki z katalogu `src/` do `~/src/edk2/MyApp`, konfiguruje środowisko EDK II, kompiluje obraz OVMF i uruchamia aplikację w QEMU. Każdy plik źródłowy, który ma być kompilowany, musi być również wymieniony w sekcji `[Sources]` pliku `src/main.inf`.
 
 ## Pliki przykładu
 
-- `main.c` - przykładowa aplikacja „Hello Square”; używa protokołu Graphics Output do narysowania zielonego kwadratu 100 × 100 pikseli.
-- `main.inf` - opis modułu dla EDK II. Wskazuje plik źródłowy, pakiet, używane biblioteki i protokół.
+- `src/main.c` - przykładowa aplikacja „Hello Square”; używa protokołu Graphics Output do narysowania zielonego kwadratu 100 × 100 pikseli.
+- `src/main.inf` - opis modułu dla EDK II. Wskazuje pliki źródłowe, pakiet, używane biblioteki i protokół.
 - `install.sh` - instalacja narzędzi i przygotowanie EDK II.
 - `run.sh` - skopiowanie aplikacji, kompilacja i uruchomienie jej w QEMU.

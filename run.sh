@@ -3,9 +3,15 @@ set -e
 
 EDK2="$HOME/src/edk2"
 APP="$EDK2/MyApp"
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SRC_DIR="$SCRIPT_DIR/src"
 
-cp "$1" "$APP/main.c"
-cp "$(dirname "$1")/main.inf" "$APP/main.inf"
+if [ ! -d "$SRC_DIR" ]; then
+    echo "Source directory not found: $SRC_DIR" >&2
+    exit 1
+fi
+
+cp -a "$SRC_DIR/." "$APP/"
 
 cd "$EDK2"
 . edksetup.sh BaseTools
