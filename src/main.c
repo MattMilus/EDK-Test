@@ -17,26 +17,49 @@ EFI_STATUS EFIAPI UefiMain(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable
         .Gop = Gop,
         .Buffer = (UINT32*)(UINTN)Gop->Mode->FrameBufferBase,
         .Width = Gop->Mode->Info->HorizontalResolution,
-        .Height = Gop->Mode->Info->VerticalResolution,
-        .camera = { .pos = { .x = frame.Width / 2, .y = frame.Height / 2, .z = 0 } }
+        .Height = Gop->Mode->Info->VerticalResolution
     };
 
-    Point3D center = { .x = frame.Width / 2, .y = frame.Height, .z = 0 };
+    if (frame.Height == 0) return EFI_DEVICE_ERROR;
+
+    frame.camera.pos = (VEC3FX){
+        .x = FxFromInt((INT32)(frame.Width / 2)),
+        .y = FxFromInt((INT32)(frame.Height / 2)),
+        .z = 0
+    };
+    frame.camera.target = (VEC3FX){
+        .x = frame.camera.pos.x,
+        .y = frame.camera.pos.y,
+        .z = FxFromInt(1)
+    };
+    frame.camera.fov = FxFromInt(60);
+    frame.camera.nearPlane = FxFromInt(1);
+    frame.camera.farPlane = FxFromInt(1000);
+    frame.camera.aspectRatio = FxDiv(
+        FxFromInt((INT32)frame.Width),
+        FxFromInt((INT32)frame.Height)
+    );
+
+    VEC3FX center = {
+        .x = FxFromInt((INT32)(frame.Width / 2)),
+        .y = FxFromInt((INT32)(frame.Height / 2)),
+        .z = 0
+    };
 
     Triangle triangle = {
-        .p[0] = { .x = center.x - 50, .y = center.y - 50, .z = 2 },
-        .p[1] = { .x = center.x + 50, .y = center.y - 50, .z = 2 },
-        .p[2] = { .x = center.x,      .y = center.y + 50, .z = 2 }
+        .p[0] = { .x = center.x - FxFromInt(50), .y = center.y - FxFromInt(50), .z = FxFromInt(2) },
+        .p[1] = { .x = center.x + FxFromInt(50), .y = center.y - FxFromInt(50), .z = FxFromInt(2) },
+        .p[2] = { .x = center.x,                 .y = center.y + FxFromInt(50), .z = FxFromInt(2) }
     };
 
     UINT32 ttl = 10000;
     while(ttl--) {
-        clearScreen(&frame, Black);
+        ClearScreen(&frame, Black);
 
-        drawTriangle(&frame, &triangle, Red);
+        DrawTriangle(&frame, &triangle, Red);
         gBS->Stall(time(0, 0, 100, 0)); 
         for (int i = 0; i < 3; i++) {
-            triangle.p[i].x += 5;
+            triangle.p[i].x += FxFromInt(5);
             //triangle.p[i].y += 5;
             //triangle.p[i].z += z;
         }

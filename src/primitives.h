@@ -3,65 +3,127 @@
 
 #include <Uefi.h>
 
-typedef struct {
-    INT32 x;
-    INT32 y;
-} Point;
+#define INVALID 0xFFFFFFFF
 
-typedef struct {
-    INT32 x;
-    INT32 y;
-    INT32 z;
-} Point3D;
+#define FX_SHIFT 16
+typedef INT32 FX32;
 
-//z is still used for depth
-Point3D projectPoint(Point3D p, Point3D cameraPos) {
-    if (p.z == 0) return (Point3D){ .x = 0, .y = 0, .z = 0 };
-    return (Point3D){
-        (p.x - cameraPos.x) / (p.z - cameraPos.z),
-        (p.y - cameraPos.y) / (p.z - cameraPos.z),
-        p.z
-    };
+#define FX_ONE ((FX32)1 << FX_SHIFT)
+
+FX32 FxFromInt(INT32 value) {
+    return (FX32)((INT64)value * FX_ONE);
 }
 
-// ToDo: Triangle2D?
+INT32 FxToInt(FX32 value) {
+    return value / FX_ONE;
+}
+
+INT32 FxFloorToInt(FX32 value) {
+    INT32 integer = value / FX_ONE;
+    if (value < 0 && value % FX_ONE != 0) {
+        --integer;
+    }
+    return integer;
+}
+
+INT32 FxCeilToInt(FX32 value) {
+    INT32 integer = value / FX_ONE;
+    if (value > 0 && value % FX_ONE != 0) {
+        ++integer;
+    }
+    return integer;
+}
+
+FX32 FxMul(FX32 a, FX32 b) {
+    return (FX32)(((INT64)a * b) / FX_ONE);
+}
+
+FX32 FxDiv(FX32 numerator, FX32 denominator) {
+    return (FX32)(((INT64)numerator * FX_ONE) / denominator);
+}
 
 typedef struct {
-    Point3D p[3];
+    INT32 x;
+    INT32 y;
+} VEC2I;
+
+typedef struct {
+    FX32 x;
+    FX32 y;
+} VEC2FX;
+
+typedef struct {
+    FX32 x;
+    FX32 y;
+    FX32 z;
+} VEC3FX;
+
+typedef struct {
+    FX32 x;
+    FX32 y;
+    FX32 z;
+    FX32 w;
+} VEC4FX;
+
+BOOLEAN ProjectPoint(VEC3FX point, VEC3FX cameraPos, VEC3FX *projected) {
+    FX32 depth = point.z - cameraPos.z;
+    if (depth <= 0) return FALSE;
+
+    projected->x = cameraPos.x + FxDiv(point.x - cameraPos.x, depth);
+    projected->y = cameraPos.y + FxDiv(point.y - cameraPos.y, depth);
+    projected->z = point.z;
+    return TRUE;
+}
+
+typedef struct {
+    VEC3FX p[3];
 } Triangle;
 
-typedef struct {
-    Triangle triangles[16];
-} Model;
+
 
 typedef struct {
-    Point min;
-    Point max;
+    VEC2I min;
+    VEC2I max;
 } BoundingBox;
 
-BoundingBox getBoundingBox(const Triangle *triangle, Point3D cameraPos) {
-    // Essentially "false"
-    BoundingBox box = { .min = {1, 1}, .max = {-1, -1} }; 
+BOOLEAN GetBoundingBox(const Triangle *triangle, VEC3FX cameraPos, BoundingBox *box) {
+    VEC3FX projected;
+    if (!ProjectPoint(triangle->p[0], cameraPos, &projected)) return FALSE;
 
-    for (int i = 0; i < 3; i++) {
-        Point3D p = projectPoint(triangle->p[i], cameraPos);
+    box->min.x = FxFloorToInt(projected.x);
+    box->min.y = FxFloorToInt(projected.y);
+    box->max.x = FxCeilToInt(projected.x);
+    box->max.y = FxCeilToInt(projected.y);
 
-        if (p.x < box.min.x) box.min.x = p.x;
-        else if (p.x > box.max.x) box.max.x = p.x;
+    for (UINT32 i = 1; i < 3; ++i) {
+        if (!ProjectPoint(triangle->p[i], cameraPos, &projected)) return FALSE;
 
-        if (p.y < box.min.y) box.min.y = p.y;
-        else if (p.y > box.max.y) box.max.y = p.y;
+        INT32 minX = FxFloorToInt(projected.x);
+        INT32 minY = FxFloorToInt(projected.y);
+        INT32 maxX = FxCeilToInt(projected.x);
+        INT32 maxY = FxCeilToInt(projected.y);
+
+        if (minX < box->min.x) box->min.x = minX;
+        if (minY < box->min.y) box->min.y = minY;
+        if (maxX > box->max.x) box->max.x = maxX;
+        if (maxY > box->max.y) box->max.y = maxY;
     }
 
-    return box;
+    return TRUE;
 }
 
-BOOLEAN inTriangle(const Triangle *triangle, Point p, Point3D cameraPos) {
-    for(UINT32 i = 0; i < 3; ++i) {
-        Point3D p1 = projectPoint(triangle->p[i], cameraPos);
-        Point3D p2 = projectPoint(triangle->p[(i + 1) % 3], cameraPos);
+BOOLEAN InTriangle(const Triangle *triangle, VEC2FX point, VEC3FX cameraPos) {
+    for (UINT32 i = 0; i < 3; ++i) {
+        VEC3FX p1;
+        VEC3FX p2;
+        if (!ProjectPoint(triangle->p[i], cameraPos, &p1) ||
+            !ProjectPoint(triangle->p[(i + 1) % 3], cameraPos, &p2)) {
+            return FALSE;
+        }
 
-        INT32 crossProduct = (p2.x - p1.x) * (p.y - p1.y) - (p2.y - p1.y) * (p.x - p1.x);
+        FX32 crossProduct =
+            FxMul(p2.x - p1.x, point.y - p1.y) -
+            FxMul(p2.y - p1.y, point.x - p1.x);
         if (crossProduct < 0) return FALSE;
     }
     return TRUE;
